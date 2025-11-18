@@ -7,7 +7,7 @@ from .base import DatabaseBackend
 from .registry import register_backend
 from src.core.base import Model
 from src.core.query import Query
-from src.dialects.nosql import NoSQLDialect
+from ..dialects.no_sql_dialect import NoSQLDialect
 
 
 @register_backend('mongodb')

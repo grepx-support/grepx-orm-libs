@@ -1,12 +1,11 @@
 """NoSQL dialect for document databases"""
 
 from typing import List, Dict, Any
-from bson import ObjectId
 
 
 class NoSQLDialect:
     """NoSQL dialect implementation for document databases like MongoDB"""
-    
+
     def to_mongo_format(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """Convert Python data types to MongoDB compatible types"""
         result = {}
@@ -18,7 +17,7 @@ class NoSQLDialect:
             else:
                 result[key] = value
         return result
-    
+
     def from_mongo_format(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """Convert MongoDB data to Python types"""
         result = {}
@@ -30,13 +29,13 @@ class NoSQLDialect:
                 result[key] = self.from_mongo_format(value)
             elif isinstance(value, list):
                 result[key] = [
-                    self.from_mongo_format(item) if isinstance(item, dict) else item 
+                    self.from_mongo_format(item) if isinstance(item, dict) else item
                     for item in value
                 ]
             else:
                 result[key] = value
         return result
-    
+
     def build_mongo_query(self, filters: List[tuple]) -> Dict[str, Any]:
         """Convert ORM filters to MongoDB query format"""
         query = {}
@@ -49,7 +48,7 @@ class NoSQLDialect:
                     query[field] = {}
                 query[field][mongo_operator] = value
         return query
-    
+
     def _convert_operator(self, operator: str) -> str:
         """Convert SQL operator to MongoDB operator"""
         operator_map = {
@@ -63,7 +62,7 @@ class NoSQLDialect:
             'not in': '$nin'
         }
         return operator_map.get(operator, '$eq')
-    
+
     def build_sort_spec(self, order_by: List[str]) -> List[tuple]:
         """Convert order_by to MongoDB sort specification"""
         sort_spec = []
@@ -73,4 +72,3 @@ class NoSQLDialect:
             else:
                 sort_spec.append((field, 1))
         return sort_spec
-

@@ -78,9 +78,9 @@ async def mongodb_example():
 if __name__ == "__main__":
     print("Running SQLite example...")
     asyncio.run(sqlite_example())
-    #
-    # print("\nRunning PostgreSQL example...")
-    # asyncio.run(postgresql_example())
-    #
-    # print("\nRunning MongoDB example...")
-    # asyncio.run(mongodb_example())
+
+    print("\nRunning PostgreSQL example...")
+    asyncio.run(postgresql_example())
+
+    print("\nRunning MongoDB example...")
+    asyncio.run(mongodb_example())
