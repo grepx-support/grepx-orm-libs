@@ -1,4 +1,4 @@
-"""ORM-specific exceptions"""
+"""Custom exceptions for the ORM library"""
 
 
 class ORMError(Exception):
@@ -6,37 +6,26 @@ class ORMError(Exception):
     pass
 
 
+class ValidationError(ORMError):
+    """Raised when field validation fails"""
+    pass
+
+
+class DatabaseError(ORMError):
+    """Raised when database operations fail"""
+    pass
+
+
 class ConnectionError(ORMError):
-    """Connection-related errors"""
+    """Raised when database connection fails"""
     pass
 
 
-class ModelError(ORMError):
-    """Model definition or validation errors"""
-    pass
-
-
-class QueryError(ORMError):
-    """Query building or execution errors"""
-    pass
-
-
-class TransactionError(ORMError):
-    """Transaction-related errors"""
+class BackendNotFoundError(ORMError):
+    """Raised when a requested backend is not found"""
     pass
 
 
 class MigrationError(ORMError):
-    """Migration-related errors"""
+    """Raised when migration operations fail"""
     pass
-
-
-class ValidationError(ORMError):
-    """Data validation errors"""
-    pass
-
-
-class DriverError(ORMError):
-    """Driver-specific errors"""
-    pass
-

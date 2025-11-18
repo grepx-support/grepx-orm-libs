@@ -1,150 +1,68 @@
-"""Base connection and session classes"""
+"""Connection string parsing and backend factory"""
 
-from abc import ABC, abstractmethod
-from typing import ContextManager
+from urllib.parse import urlparse, parse_qs
+from typing import Dict, Any, Tuple
 
-from .exceptions import ConnectionError, TransactionError
+from src.backends.discovery import discover_backends
+from src.backends.registry import get_backend_class
 
 
-class BaseConnection(ABC):
-    """Abstract base class for database connections"""
+def parse_connection_string(connection_string: str) -> Tuple[str, Dict[str, Any]]:
+    """
+    Parse connection string and extract backend type and parameters
+    
+    Supports:
+    - sqlite:///path/to/database.db
+    - postgresql://user:pass@host:port/database
+    - mongodb://user:pass@host:port/database
+    - mysql://user:pass@host:port/database
+    """
+    parsed = urlparse(connection_string)
 
-    def __init__(self, database: str, **kwargs):
-        self.database = database
-        self._closed = False
-        self._in_transaction = False
+    # Extract backend type from scheme
+    backend_type = parsed.scheme.lower()
 
-    @abstractmethod
-    def connect(self) -> None:
-        """Establish the database connection"""
-        pass
+    # Build connection parameters
+    params = {
+        'host': parsed.hostname,
+        'port': parsed.port,
+        'username': parsed.username,
+        'password': parsed.password,
+        'database': parsed.path.lstrip('/') if parsed.path else None
+    }
 
-    @abstractmethod
-    def close(self) -> None:
-        """Close the connection"""
-        pass
+    # Parse query parameters
+    if parsed.query:
+        query_params = parse_qs(parsed.query)
+        for key, value in query_params.items():
+            params[key] = value[0] if len(value) == 1 else value
 
-    @abstractmethod
-    def commit(self) -> None:
-        """Commit the current transaction"""
-        pass
-
-    @abstractmethod
-    def rollback(self) -> None:
-        """Roll back the current transaction"""
-        pass
-
-    @property
-    @abstractmethod
-    def is_connected(self) -> bool:
-        """Check if connection is active"""
-        pass
-
-    @property
-    def in_transaction(self) -> bool:
-        """Check if a transaction is active"""
-        return self._in_transaction
-
-    @property
-    def closed(self) -> bool:
-        """Check if connection is closed"""
-        return self._closed
-
-    def __enter__(self) -> 'BaseConnection':
-        """Context manager entry"""
-        if not self.is_connected:
-            self.connect()
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
-        """Context manager exit"""
-        if exc_type is None:
-            self.commit()
+    # Special handling for SQLite
+    if backend_type == 'sqlite':
+        if parsed.netloc:
+            params['database'] = f"{parsed.netloc}{parsed.path}"
         else:
-            self.rollback()
-        # Note: Don't auto-close in __exit__ - let user manage lifecycle
+            params['database'] = parsed.path
 
-    def __del__(self):
-        """Cleanup on deletion"""
-        if not self._closed:
-            try:
-                self.close()
-            except:
-                pass
+    return backend_type, params
 
 
-class Session(ContextManager):
-    """Database session for managing transactions and queries"""
+def create_backend_from_connection_string(connection_string: str):
+    """
+    Create backend instance from connection string
+    """
+    discover_backends()
 
-    def __init__(self, connection: BaseConnection, autocommit: bool = False):
-        self.connection = connection
-        self.autocommit = autocommit
-        self._active = False
+    backend_type, params = parse_connection_string(connection_string)
 
-    def begin(self) -> None:
-        """Begin a transaction"""
-        if not self.connection.is_connected:
-            raise ConnectionError("Connection is not active")
-        if self._active:
-            raise TransactionError("Session already has an active transaction")
-        self._active = True
-
-    def commit(self) -> None:
-        """Commit the current transaction"""
-        if not self._active:
-            raise TransactionError("No active transaction to commit")
-        self.connection.commit()
-        self._active = False
-
-    def rollback(self) -> None:
-        """Roll back the current transaction"""
-        if self._active:
-            self.connection.rollback()
-            self._active = False
-
-    @property
-    def is_active(self) -> bool:
-        """Check if session has an active transaction"""
-        return self._active
-
-    def __enter__(self) -> 'Session':
-        """Context manager entry"""
-        if not self.autocommit:
-            self.begin()
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
-        """Context manager exit"""
-        if self._active:
-            if exc_type is None:
-                self.commit()
-            else:
-                self.rollback()
-
-
-class Transaction(ContextManager):
-    """Transaction context manager"""
-
-    def __init__(self, connection: BaseConnection):
-        self.connection = connection
-        self._started = False
-
-    def __enter__(self) -> 'Transaction':
-        """Begin transaction"""
-        if not self.connection.is_connected:
-            raise ConnectionError("Connection is not active")
-        if self.connection.in_transaction:
-            raise TransactionError("Transaction already in progress")
-        self.connection._in_transaction = True
-        self._started = True
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
-        """End transaction"""
-        if self._started:
-            if exc_type is None:
-                self.connection.commit()
-            else:
-                self.connection.rollback()
-            self.connection._in_transaction = False
-            self._started = False
+    try:
+        backend_class = get_backend_class(backend_type)
+        return backend_class(), params
+    except ValueError:
+        # Try to discover again in case backends were added dynamically
+        try:
+            discover_backends()
+        except Exception:
+            pass
+        backend_class = get_backend_class(backend_type)
+        return backend_class(), params
