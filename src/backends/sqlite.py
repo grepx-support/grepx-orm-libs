@@ -8,7 +8,7 @@ from .base import DatabaseBackend
 from .registry import register_backend
 from src.core.base import Model
 from src.core.query import Query
-from src.dialects.sql import SQLDialect
+from dialects.sql_dialect import SQLDialect
 
 
 @register_backend('sqlite')
