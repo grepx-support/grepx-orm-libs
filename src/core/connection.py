@@ -10,20 +10,25 @@ from src.backends.registry import get_backend_class
 def parse_connection_string(connection_string: str) -> Tuple[str, Dict[str, Any]]:
     """
     Parse connection string and extract backend type and parameters
-    
+
     Supports:
     - sqlite:///path/to/database.db
     - postgresql://user:pass@host:port/database
     - mongodb://user:pass@host:port/database
+    - mongodb+srv://user:pass@host/database (MongoDB Atlas)
     - mysql://user:pass@host:port/database
     """
     parsed = urlparse(connection_string)
 
     # Extract backend type from scheme
     backend_type = parsed.scheme.lower()
+    # Normalize MongoDB Atlas connection strings
+    if backend_type == 'mongodb+srv':
+        backend_type = 'mongodb'
 
     # Build connection parameters
     params = {
+        'connection_string': connection_string,  # Always preserve the original connection string
         'host': parsed.hostname,
         'port': parsed.port,
         'username': parsed.username,
