@@ -3,12 +3,12 @@
 from typing import List, Optional, Any, Dict, Type
 
 import asyncpg
+
+from dialects import SQLDialect
 from .base import DatabaseBackend
 from .registry import register_backend
-from src.core.base import Model
-from src.core.query import Query
-from ..dialects.sql_dialect import SQLDialect
-
+from core.base import Model
+from core.query import Query
 
 @register_backend('postgresql')
 @register_backend('postgres')  # Alias
