@@ -3,9 +3,9 @@
 from typing import Optional, Dict, Any
 from .connection import create_backend_from_connection_string
 from .query import Query
-from ..backends.base import DatabaseBackend
-from ..backends.discovery import discover_backends
-from ..backends.registry import get_backend_class
+from backends.base import DatabaseBackend
+from backends.discovery import discover_backends
+from backends.registry import get_backend_class
 
 
 class Session:

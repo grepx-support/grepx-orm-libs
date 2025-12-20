@@ -5,9 +5,9 @@ from typing import List, Optional, Any, Dict, Type
 import asyncpg
 from .base import DatabaseBackend
 from .registry import register_backend
-from src.core.base import Model
-from src.core.query import Query
-from ..dialects.sql_dialect import SQLDialect
+from core.base import Model
+from core.query import Query
+from dialects.sql_dialect import SQLDialect
 
 
 @register_backend('postgresql')

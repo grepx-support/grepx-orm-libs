@@ -4,8 +4,8 @@ from abc import ABC, abstractmethod
 from typing import List, Optional, Any, Type, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from src.core.base import Model
-    from src.core.query import Query
+    from core.base import Model
+    from core.query import Query
 
 
 class DatabaseBackend(ABC):

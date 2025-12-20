@@ -5,9 +5,9 @@ from typing import List, Optional, Any, Dict, Type
 from motor.motor_asyncio import AsyncIOMotorClient
 from .base import DatabaseBackend
 from .registry import register_backend
-from src.core.base import Model
-from src.core.query import Query
-from ..dialects.no_sql_dialect import NoSQLDialect
+from core.base import Model
+from core.query import Query
+from dialects.no_sql_dialect import NoSQLDialect
 
 
 @register_backend('mongodb')
