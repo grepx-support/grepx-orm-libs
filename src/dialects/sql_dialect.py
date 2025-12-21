@@ -1,9 +1,9 @@
 """SQL dialect for relational databases"""
 
 from typing import List, Tuple, Any, Type
-from src.core import Model
-from src.core import Query
-from src.core import FieldType
+from core import Model
+from core import Query
+from core import FieldType
 
 
 class SQLDialect:

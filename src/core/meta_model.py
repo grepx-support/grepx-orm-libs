@@ -1,4 +1,4 @@
-from src.core import Field
+from core import Field
 
 
 class MetaModel(type):

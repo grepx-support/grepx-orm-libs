@@ -3,8 +3,8 @@
 from urllib.parse import urlparse, parse_qs
 from typing import Dict, Any, Tuple
 
-from src.backends.discovery import discover_backends
-from src.backends.registry import get_backend_class
+from backends.discovery import discover_backends
+from backends.registry import get_backend_class
 
 
 def parse_connection_string(connection_string: str) -> Tuple[str, Dict[str, Any]]:
