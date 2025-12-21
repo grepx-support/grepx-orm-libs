@@ -86,3 +86,7 @@ class DatabaseBackend(ABC):
         """Rollback a transaction (optional)"""
         pass
 
+    @abstractmethod
+    async def list_tables(self) -> list[str]:
+        """Return a list of tables/collections"""
+        pass

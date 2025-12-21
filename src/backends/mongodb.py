@@ -139,3 +139,10 @@ class MongoDBBackend(DatabaseBackend):
         collection = self.database[query.model_class.get_table_name()]
         mongo_query = self.dialect.build_mongo_query(query._filters)
         return await collection.count_documents(mongo_query)
+    async def list_tables(self) -> List[str]:
+        """List all collections in the database"""
+        return await self.database.list_collection_names()
+
+    async def drop_table_by_name(self, table_name: str) -> None:
+        """Drop a collection by name"""
+        await self.database[table_name].drop()

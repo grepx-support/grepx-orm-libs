@@ -104,3 +104,16 @@ class SQLiteBackend(DatabaseBackend):
         cursor = await self.connection.execute(sql, params)
         result = await cursor.fetchone()
         return result[0] if result else 0
+    async def list_tables(self) -> List[str]:
+        cursor = await self.connection.execute("""
+            SELECT name FROM sqlite_master WHERE type='table'
+        """)
+        rows = await cursor.fetchall()
+        return [r[0] for r in rows]
+
+    async def drop_table_by_name(self, table_name: str) -> None:
+        await self.connection.execute(
+            f'DROP TABLE IF EXISTS "{table_name}"'
+        )
+        await self.connection.commit()
+
