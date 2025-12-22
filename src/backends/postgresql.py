@@ -130,3 +130,15 @@ class PostgreSQLBackend(DatabaseBackend):
         sql = self._convert_placeholders(sql, len(params))
         result = await self.connection.fetchval(sql, *params)
         return result or 0
+    async def list_tables(self) -> List[str]:
+        rows = await self.connection.fetch("""
+            SELECT tablename
+            FROM pg_tables
+            WHERE schemaname = 'public'
+        """)
+        return [r["tablename"] for r in rows]
+
+    async def drop_table_by_name(self, table_name: str) -> None:
+        await self.connection.execute(
+            f'DROP TABLE IF EXISTS "{table_name}" CASCADE'
+        )
