@@ -76,6 +76,37 @@ class Model(metaclass=MetaModel):
         return cls.__name__.lower() + 's'
 
     @classmethod
+    def get_primary_keys(cls) -> list:
+        """
+        Get list of primary key field names for this model.
+
+        Returns:
+            List of field names marked as primary_key=True, in order they appear
+        """
+        pk_fields = []
+        for field_name, field in cls._fields.items():
+            if hasattr(field, 'primary_key') and field.primary_key:
+                pk_fields.append(field_name)
+        return pk_fields
+
+    def get_primary_key_values(self) -> Dict[str, Any]:
+        """
+        Get the primary key field names and their values from this model instance.
+
+        Returns:
+            Dictionary of {field_name: value} for all primary key fields
+        """
+        pk_values = {}
+        for field_name, field in self._fields.items():
+            if hasattr(field, 'primary_key') and field.primary_key:
+                try:
+                    value = getattr(self, field_name)
+                    pk_values[field_name] = value
+                except AttributeError:
+                    pass
+        return pk_values
+
+    @classmethod
     def query(cls) -> 'Query':
         """Create a query builder for this model"""
         from .query import Query
