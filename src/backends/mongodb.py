@@ -139,3 +139,104 @@ class MongoDBBackend(DatabaseBackend):
         collection = self.database[query.model_class.get_table_name()]
         mongo_query = self.dialect.build_mongo_query(query._filters)
         return await collection.count_documents(mongo_query)
+
+    async def upsert(self, model: Model, filter_fields: dict) -> bool:
+        """
+        Upsert a single record in MongoDB using native $set operator with upsert=True.
+
+        This is much more efficient than query-then-insert/update pattern as it's
+        atomic and avoids race conditions.
+
+        Args:
+            model: Model instance to upsert
+            filter_fields: Dict of fields to match for upsert (e.g., {'symbol': 'AAPL'})
+
+        Returns:
+            True if successfully upserted, False otherwise
+        """
+        try:
+            collection = self.database[model.get_table_name()]
+            data = model.to_dict()
+            mongo_data = self.dialect.to_mongo_format(data)
+
+            # Build filter from filter_fields
+            mongo_filter = {k: v for k, v in filter_fields.items()}
+
+            # Use MongoDB's native upsert with $set operator
+            result = await collection.update_one(
+                mongo_filter,
+                {'$set': mongo_data},
+                upsert=True  # Atomic upsert operation
+            )
+
+            return True
+
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"MongoDB upsert failed: {e}")
+            return False
+
+    async def bulk_upsert(self, model_class: Type[Model], records: List[dict], key_fields: List[str], batch_size: int = 100) -> int:
+        """
+        Bulk upsert multiple records in MongoDB using bulk_write operations.
+
+        Much more efficient than individual upsert calls.
+
+        Args:
+            model_class: Model class for the records
+            records: List of record dictionaries to upsert
+            key_fields: Fields used for matching existing records
+            batch_size: Number of records to process in each batch
+
+        Returns:
+            Total number of records successfully upserted
+        """
+        try:
+            from pymongo import UpdateOne
+        except ImportError:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error("pymongo is required for bulk operations")
+            return 0
+
+        try:
+            collection = self.database[model_class.get_table_name()]
+            count = 0
+
+            # Process records in batches
+            for i in range(0, len(records), batch_size):
+                batch = records[i:i + batch_size]
+
+                # Build bulk operations
+                operations = []
+                for rec in batch:
+                    # Build filter from key fields
+                    filter_doc = {k: rec[k] for k in key_fields if k in rec}
+
+                    # Convert record data to MongoDB format
+                    update_data = self.dialect.to_mongo_format(rec)
+
+                    operations.append(
+                        UpdateOne(
+                            filter_doc,
+                            {'$set': update_data},
+                            upsert=True  # Create if not exists
+                        )
+                    )
+
+                # Execute bulk write
+                result = await collection.bulk_write(operations)
+                count += result.upserted_count + result.modified_count
+
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.info(f"MongoDB bulk upsert completed: {count} records processed")
+
+            return count
+
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"MongoDB bulk upsert failed: {e}")
+            return 0

@@ -72,16 +72,51 @@ class DatabaseBackend(ABC):
     async def query_count(self, query: 'Query') -> int:
         """Execute query and return count"""
         pass
-    
+
+    @abstractmethod
+    async def upsert(self, model: 'Model', filter_fields: dict) -> bool:
+        """
+        Upsert a single record - insert if not exists, update if exists.
+
+        Uses database-native upsert optimizations:
+        - MongoDB: Uses $set operator with upsert=True
+        - PostgreSQL: Uses INSERT...ON CONFLICT...UPDATE
+        - SQLite: Uses INSERT...ON CONFLICT
+
+        Args:
+            model: Model instance to upsert
+            filter_fields: Dict of fields to match for upsert (e.g., {'symbol': 'AAPL', 'date': '2025-01-01'})
+
+        Returns:
+            True if successfully upserted, False otherwise
+        """
+        pass
+
+    @abstractmethod
+    async def bulk_upsert(self, model_class: Type['Model'], records: List[dict], key_fields: List[str], batch_size: int = 100) -> int:
+        """
+        Bulk upsert multiple records with database-native optimizations.
+
+        Args:
+            model_class: Model class for the records
+            records: List of record dictionaries to upsert
+            key_fields: Fields used for matching existing records (composite key)
+            batch_size: Number of records to process in each batch (default: 100)
+
+        Returns:
+            Total number of records successfully upserted
+        """
+        pass
+
     # Optional hooks for backend-specific optimizations
     async def begin_transaction(self):
         """Begin a transaction (optional)"""
         pass
-    
+
     async def commit_transaction(self):
         """Commit a transaction (optional)"""
         pass
-    
+
     async def rollback_transaction(self):
         """Rollback a transaction (optional)"""
         pass

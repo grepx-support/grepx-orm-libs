@@ -1,8 +1,9 @@
 """Session management with context managers and dependency injection"""
 
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List, Type
 from .connection import create_backend_from_connection_string
 from .query import Query
+from .base import Model
 from backends.base import DatabaseBackend
 from backends.discovery import discover_backends
 from backends.registry import get_backend_class
@@ -84,6 +85,60 @@ class Session:
     async def query_count(self, query: Query):
         """Execute query and return count"""
         return await self.backend.query_count(query)
+
+    # Upsert operations (delegate to backend native implementations)
+    async def upsert(self, model: Model, filter_fields: Dict[str, Any]) -> bool:
+        """
+        Upsert a single record using database-native implementation.
+
+        This is atomic and much more efficient than query-then-insert/update pattern.
+        Automatically delegates to the appropriate backend implementation:
+        - MongoDB: Native $set operator with upsert=True
+        - PostgreSQL: INSERT ... ON CONFLICT ... UPDATE
+        - SQLite: INSERT ... ON CONFLICT ... UPDATE with transactions
+
+        Args:
+            model: Model instance to upsert
+            filter_fields: Dict of fields to match for upsert (e.g., {'symbol': 'AAPL', 'date': '2025-01-01'})
+
+        Returns:
+            True if successfully upserted, False otherwise
+
+        Example:
+            model = StockPriceModel(symbol='AAPL', date='2025-01-01', open=150.0, ...)
+            success = await session.upsert(model, {'symbol': 'AAPL', 'date': '2025-01-01'})
+        """
+        return await self.backend.upsert(model, filter_fields)
+
+    async def bulk_upsert(self, model_class: Type[Model], records: List[Dict],
+                          key_fields: List[str], batch_size: int = 100) -> int:
+        """
+        Bulk upsert multiple records using database-native implementation.
+
+        Much more efficient than individual upsert calls. Automatically delegates to
+        the appropriate backend implementation with optimizations for each database.
+
+        Args:
+            model_class: Model class for the records
+            records: List of record dictionaries to upsert
+            key_fields: Fields used for matching existing records (composite key)
+            batch_size: Number of records to process in each batch (default: 100)
+
+        Returns:
+            Total number of records successfully upserted
+
+        Example:
+            records = [
+                {"symbol": "AAPL", "date": "2025-01-01", "open": 150.0, ...},
+                {"symbol": "AAPL", "date": "2025-01-02", "open": 151.0, ...},
+            ]
+            count = await session.bulk_upsert(
+                StockPriceModel, records,
+                key_fields=['symbol', 'date'],
+                batch_size=100
+            )
+        """
+        return await self.backend.bulk_upsert(model_class, records, key_fields, batch_size)
 
     # Transaction support
     async def begin(self):
